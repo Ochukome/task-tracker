@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import "./App.css";
 
 export default function App() {
   const [tasks, setTasks] = useState([]);
@@ -17,10 +18,16 @@ export default function App() {
 
   function addTask(e) {
     e.preventDefault();
+    if (!title.trim()) return;
+
     fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: title, priority: priority, due_date: dueDate }),
+      body: JSON.stringify({
+        title: title,
+        priority: priority,
+        due_date: dueDate,
+      }),
     })
       .then((res) => res.json())
       .then((task) => {
@@ -35,7 +42,12 @@ export default function App() {
     fetch("/api/tasks/" + t.id, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: t.title, priority: t.priority, due_date: t.due_date, done: !t.done }),
+      body: JSON.stringify({
+        title: t.title,
+        priority: t.priority,
+        due_date: t.due_date,
+        done: !t.done,
+      }),
     })
       .then((res) => res.json())
       .then((updated) => {
@@ -44,10 +56,17 @@ export default function App() {
   }
 
   function saveEdit(t) {
+    if (!editTitle.trim()) return;
+
     fetch("/api/tasks/" + t.id, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: editTitle, priority: t.priority, due_date: t.due_date, done: t.done }),
+      body: JSON.stringify({
+        title: editTitle,
+        priority: t.priority,
+        due_date: t.due_date,
+        done: t.done,
+      }),
     })
       .then((res) => res.json())
       .then((updated) => {
@@ -63,34 +82,72 @@ export default function App() {
   }
 
   let shown = tasks;
+
   if (filter === "active") shown = tasks.filter((t) => !t.done);
   if (filter === "done") shown = tasks.filter((t) => t.done);
+
   const remaining = tasks.filter((t) => !t.done).length;
 
   return (
-    <div style={{ width: 900, margin: 20, fontFamily: "Times New Roman" }}>
-      <h1>Task Tracker</h1>
+    <div className="container">
+      <h1 className="title">Task Tracker</h1>
 
-      <form onSubmit={addTask}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Task" style={{ width: 300 }} />
-        <select value={priority} onChange={(e) => setPriority(e.target.value)}>
+      <form className="card task-form" onSubmit={addTask}>
+        <input
+          className="input input-task"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Add a new task..."
+        />
+
+        <select
+          className="select"
+          value={priority}
+          onChange={(e) => setPriority(e.target.value)}
+        >
           <option value="low">low</option>
           <option value="medium">medium</option>
           <option value="high">high</option>
         </select>
-        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-        <button type="submit">Add</button>
+
+        <input
+          className="input"
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+        />
+
+        <button className="btn btn-primary" type="submit">
+          Add
+        </button>
       </form>
 
-      <p>
-        Show:{" "}
-        <button onClick={() => setFilter("all")} style={{ fontWeight: filter === "all" ? "bold" : "normal" }}>All</button>
-        <button onClick={() => setFilter("active")} style={{ fontWeight: filter === "active" ? "bold" : "normal" }}>Active</button>
-        <button onClick={() => setFilter("done")} style={{ fontWeight: filter === "done" ? "bold" : "normal" }}>Done</button>
-        {" "}{remaining} left
-      </p>
+      <div className="filter-bar">
+        <button
+          onClick={() => setFilter("all")}
+          className={`filter-btn ${filter === "all" ? "active" : ""}`}
+        >
+          All
+        </button>
 
-      <table border="1" cellPadding="4" style={{ width: 900, borderCollapse: "collapse" }}>
+        <button
+          onClick={() => setFilter("active")}
+          className={`filter-btn ${filter === "active" ? "active" : ""}`}
+        >
+          Active
+        </button>
+
+        <button
+          onClick={() => setFilter("done")}
+          className={`filter-btn ${filter === "done" ? "active" : ""}`}
+        >
+          Done
+        </button>
+
+        <span className="remaining">{remaining} left</span>
+      </div>
+
+      <table className="card task-table">
         <thead>
           <tr>
             <th>Done</th>
@@ -100,26 +157,73 @@ export default function App() {
             <th>Actions</th>
           </tr>
         </thead>
+
         <tbody>
           {shown.map((t) => (
             <tr key={t.id}>
-              <td><input type="checkbox" checked={!!t.done} onChange={() => toggleDone(t)} /></td>
-              <td style={{ textDecoration: t.done ? "line-through" : "none" }}>
+              <td>
+                <input
+                  type="checkbox"
+                  checked={!!t.done}
+                  onChange={() => toggleDone(t)}
+                />
+              </td>
+
+              <td className={t.done ? "task-done" : ""}>
                 {editingId === t.id ? (
-                  <span>
-                    <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
-                    <button onClick={() => saveEdit(t)}>Save</button>
-                    <button onClick={() => setEditingId(null)}>Cancel</button>
+                  <span className="edit-box">
+                    <input
+                      className="input"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                    />
+
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => saveEdit(t)}
+                    >
+                      Save
+                    </button>
+
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Cancel
+                    </button>
                   </span>
                 ) : (
                   t.title
                 )}
               </td>
-              <td style={{ color: t.priority === "high" ? "red" : t.priority === "medium" ? "orange" : "green" }}>{t.priority}</td>
-              <td>{t.due_date}</td>
+
               <td>
-                <button onClick={() => { setEditingId(t.id); setEditTitle(t.title); }}>Edit</button>
-                <button onClick={() => deleteTask(t.id)}>Delete</button>
+                <span className={`badge badge-${t.priority}`}>
+                  {t.priority}
+                </span>
+              </td>
+
+              <td className="due-date">{t.due_date || "—"}</td>
+
+              <td>
+                <div className="actions">
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setEditingId(t.id);
+                      setEditTitle(t.title);
+                    }}
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    className="btn btn-delete"
+                    onClick={() => deleteTask(t.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
